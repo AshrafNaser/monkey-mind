@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Monkey Mind System</title>
+<style>
+  :root{
+    --bg:#0e1014;
+    --panel:#171a21;
+    --panel-2:#1f2530;
+    --line:#272d39;
+    --text:#e8eaed;
+    --muted:#8a93a3;
+    --accent:#ffb454;
+    --accent-soft:#ffb45422;
+    --green:#5ad08a;
+    --red:#ff6b6b;
+    --blue:#6aa6ff;
+    --radius:16px;
+    --tap:52px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:16px;
+    line-height:1.45;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:680px;margin:0 auto;padding:20px 16px 120px;}
+  h1{
+    font-size:1.25rem;font-weight:700;letter-spacing:-.02em;margin:4px 0 2px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .sub{color:var(--muted);font-size:.8rem;margin:0 0 20px;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:16px;margin-bottom:16px;
+  }
+  .label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:10px;font-weight:600;}
+
+  /* One Thing */
+  #oneThing.card{border-color:var(--accent-soft);background:linear-gradient(180deg,#1d1a14,#171a21);}
+  .one-display{font-size:1.35rem;font-weight:700;line-height:1.3;letter-spacing:-.01em;min-height:1.6em;}
+  .one-display.empty{color:var(--muted);font-weight:400;font-size:1rem;}
+  .one-row{display:flex;gap:8px;margin-top:12px;}
+
+  textarea,input[type=text]{
+    width:100%;background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    border-radius:12px;padding:14px;font:inherit;resize:none;outline:none;
+  }
+  textarea{min-height:96px;}
+  textarea:focus,input:focus{border-color:var(--accent);}
+  ::placeholder{color:var(--muted);}
+
+  button{
+    font:inherit;font-weight:600;border:none;border-radius:12px;cursor:pointer;
+    background:var(--panel-2);color:var(--text);min-height:var(--tap);padding:0 16px;
+    transition:filter .12s,transform .05s;
+  }
+  button:active{transform:scale(.97);}
+  button:hover{filter:brightness(1.12);}
+  .btn-primary{background:var(--accent);color:#1a1206;width:100%;margin-top:12px;}
+  .btn-set{background:var(--accent);color:#1a1206;flex:1;}
+  .btn-ghost{background:transparent;border:1px solid var(--line);}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;padding:6px;margin-bottom:16px;}
+  .tab{flex:1;background:transparent;color:var(--muted);min-height:44px;border-radius:10px;
+    font-size:.85rem;padding:0 4px;}
+  .tab.active{background:var(--accent-soft);color:var(--accent);}
+  .tab .count{font-size:.7rem;opacity:.7;margin-left:2px;}
+
+  /* Items */
+  .empty-state{color:var(--muted);text-align:center;padding:28px 10px;font-size:.9rem;}
+  .item{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;margin-bottom:10px;}
+  .item-text{white-space:pre-wrap;word-break:break-word;}
+  .tag{display:inline-block;font-size:.66rem;font-weight:700;text-transform:uppercase;
+    letter-spacing:.06em;padding:3px 9px;border-radius:999px;margin-bottom:8px;cursor:pointer;
+    border:1px solid transparent;}
+  .tag:hover{filter:brightness(1.15);}
+  .tag.add{background:transparent;border:1px dashed var(--line);color:var(--muted);}
+  .cap-row{display:flex;gap:8px;margin-top:10px;align-items:center;}
+  .cap-row input{flex:1;}
+  .tag-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .tag-suggest .tag{margin-bottom:0;}
+  .item-time{color:var(--muted);font-size:.72rem;margin-top:6px;}
+  .item-actions{display:flex;gap:8px;margin-top:12px;}
+  .item-actions button{flex:1;min-height:46px;font-size:.85rem;padding:0 6px;}
+  .b-do{background:#163322;color:var(--green);}
+  .b-some{background:#1c2740;color:var(--blue);}
+  .b-trash{background:#33181a;color:var(--red);}
+  .restore{background:transparent;border:1px solid var(--line);color:var(--muted);
+    min-height:40px;font-size:.8rem;padding:0 12px;flex:none;}
+  .item.done .item-text{text-decoration:line-through;opacity:.5;}
+
+  /* Timer */
+  #timerCard{text-align:center;}
+  .clock{font-size:4rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;
+    margin:8px 0 4px;}
+  .clock.warn{color:var(--accent);}
+  .ring{position:relative;width:200px;height:200px;margin:6px auto 14px;}
+  .ring svg{transform:rotate(-90deg);}
+  .ring .clock{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;}
+  .timer-btns{display:flex;gap:8px;}
+  .timer-btns button{flex:1;}
+  .t-start{background:var(--green);color:#08130c;}
+  .t-pause{background:var(--accent);color:#1a1206;}
+
+  /* Sync UI */
+  #syncBar{display:flex;align-items:center;gap:8px;font-size:.74rem;color:var(--muted);
+    margin:-8px 0 16px;padding:8px 12px;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;}
+  #syncDot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none;}
+  #syncDot.ok{background:var(--green);}
+  #syncDot.busy{background:var(--accent);}
+  #syncDot.err{background:var(--red);}
+  #syncBar button{min-height:34px;padding:0 12px;font-size:.74rem;margin-left:auto;
+    background:transparent;border:1px solid var(--line);color:var(--muted);}
+  .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;
+    align-items:center;justify-content:center;padding:24px;}
+  .gate-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    padding:24px;max-width:380px;width:100%;}
+  .gate-card h2{margin:0 0 6px;font-size:1.1rem;}
+  .gate-card p{color:var(--muted);font-size:.85rem;margin:0 0 16px;}
+  .gate-card input{margin-bottom:10px;}
+  .gate-card button{width:100%;background:var(--accent);color:#1a1206;}
+  .gate-err{color:var(--red);font-size:.8rem;min-height:1.2em;margin-top:8px;}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<!-- ============================================================
+     SUPABASE CONFIG — paste your two values between the quotes.
+     Find them in Supabase: Project Settings → API
+     ============================================================ -->
+<script>
+  window.MMS_CONFIG = {
+    SUPABASE_URL: "https://pfssmqdeymyprgztjamb.supabase.co",
+    SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBmc3NtcWRleW15cHJnenRqYW1iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExOTc0MDksImV4cCI6MjA5Njc3MzQwOX0.PvZx8nBJ3ajDtBo6-bqxf-ckv1ZTnln6nfmpPn_lORo"
+  };
+</script>
+
+<!-- Sync code gate -->
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <h2>🐒 Monkey Mind System</h2>
+    <p>Enter your private sync code. Use the same code on every device to share the same items.</p>
+    <input type="text" id="gateCode" placeholder="Your sync code…" autocomplete="off">
+    <button id="gateBtn">Open my board</button>
+    <div class="gate-err" id="gateErr"></div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>🐒 Monkey Mind System</h1>
+  <p class="sub">Catch the noise. Pick one thing. Get to work.</p>
+
+  <div id="syncBar">
+    <span id="syncDot"></span>
+    <span id="syncText">Connecting…</span>
+    <button id="syncSwitch">Switch code</button>
+  </div>
+
+  <!-- ONE THING -->
+  <div class="card" id="oneThing">
+    <div class="label">My One Thing — today</div>
+    <div class="one-display empty" id="oneDisplay">Nothing set yet. What matters most today?</div>
+    <div class="one-row">
+      <input type="text" id="oneInput" placeholder="Type your single focus…" maxlength="140">
+      <button class="btn-set" id="oneSet">Set</button>
+    </div>
+  </div>
+
+  <!-- CAPTURE -->
+  <div class="card">
+    <div class="label">Capture inbox</div>
+    <textarea id="capture" placeholder="Dump any thought, idea, or task here…"></textarea>
+    <div class="cap-row">
+      <input type="text" id="captureTag" placeholder="Add a tag (optional)…" maxlength="20" autocomplete="off">
+    </div>
+    <div class="tag-suggest" id="tagSuggest"></div>
+    <button class="btn-primary" id="captureBtn">Capture it</button>
+  </div>
+
+  <!-- BUCKETS -->
+  <div class="tabs">
+    <button class="tab active" data-view="inbox">Inbox <span class="count" id="c-inbox">0</span></button>
+    <button class="tab" data-view="do">Do <span class="count" id="c-do">0</span></button>
+    <button class="tab" data-view="someday">Someday <span class="count" id="c-someday">0</span></button>
+    <button class="tab" data-view="trash">Trash <span class="count" id="c-trash">0</span></button>
+  </div>
+  <div id="list"></div>
+
+  <!-- TIMER -->
+  <div class="card" id="timerCard">
+    <div class="label">Focus timer · 45 min</div>
+    <div class="ring">
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="90" fill="none" stroke="#272d39" stroke-width="10"/>
+        <circle id="prog" cx="100" cy="100" r="90" fill="none" stroke="#ffb454" stroke-width="10"
+          stroke-linecap="round" stroke-dasharray="565.48" stroke-dashoffset="0"/>
+      </svg>
+      <div class="clock" id="clock">45:00</div>
+    </div>
+    <div class="timer-btns">
+      <button class="t-start" id="tStart">Start</button>
+      <button class="btn-ghost" id="tReset">Reset</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  const FULL=45*60;
+  const CODE_KEY="mms.syncCode";
+
+  let state={items:[],oneThing:"",seeded:false};
+  let sb=null, syncCode=null, saveTimer=null, ready=false;
+
+  const cfg=window.MMS_CONFIG||{};
+  const configured = sb_ok();
+  function sb_ok(){
+    return cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
+      cfg.SUPABASE_URL.indexOf("PASTE_")===-1 &&
+      cfg.SUPABASE_ANON_KEY.indexOf("PASTE_")===-1 &&
+      window.supabase;
+  }
+
+  /* ---------- Sync status UI ---------- */
+  const dot=document.getElementById("syncDot");
+  const syncText=document.getElementById("syncText");
+  function status(cls,msg){dot.className="";if(cls)dot.classList.add(cls);syncText.textContent=msg;}
+
+  /* ---------- Load / save against Supabase ---------- */
+  async function loadBoard(){
+    status("busy","Loading…");
+    const {data,error}=await sb.from("boards").select("data").eq("code",syncCode).maybeSingle();
+    if(error){status("err","Sync error — check connection");console.error(error);return;}
+    if(data&&data.data){
+      state=Object.assign({items:[],oneThing:"",seeded:false},data.data);
+    }else{
+      state={items:[],oneThing:"",seeded:false};
+      seedDefaults();
+      await pushBoard();
+    }
+    ready=true;
+    renderOne();render();
+    status("ok","Synced");
+  }
+  async function pushBoard(){
+    if(!sb||!syncCode)return;
+    status("busy","Saving…");
+    const {error}=await sb.from("boards").upsert({code:syncCode,data:state,updated_at:new Date().toISOString()},{onConflict:"code"});
+    if(error){status("err","Save failed");console.error(error);return;}
+    status("ok","Synced");
+  }
+  // Public save() the rest of the app calls — debounced cloud push.
+  function save(){
+    if(!ready)return;
+    clearTimeout(saveTimer);
+    status("busy","Saving…");
+    saveTimer=setTimeout(pushBoard,500);
+  }
+  function seedDefaults(){
+    const seeds=[
+      {text:"Travel abroad using volunteer/skill-exchange programs on a tight budget",tag:"Travel"},
+      {text:"Master DNA Divers hose retainer installation for scuba cylinders",tag:"Diving"},
+      {text:"Find free visual storytelling courses and books for photographers",tag:"Photography"},
+      {text:"Master Sony RX100 focus modes and camera settings",tag:"Photography"},
+      {text:"Build a forearm training routine",tag:"Fitness"}
+    ];
+    const base=Date.now();
+    seeds.forEach((s,i)=>state.items.push({
+      id:base+"_seed"+i,text:s.text,tag:s.tag,bucket:"someday",created:base-i*1000
+    }));
+    state.seeded=true;
+  }
+
+  /* ---------- Dynamic tag colors ---------- */
+  const TAG_PALETTE=[
+    {bg:"#1c2740",fg:"#6aa6ff"},{bg:"#0f2e33",fg:"#4fd6e0"},
+    {bg:"#2e1f33",fg:"#d191f0"},{bg:"#163322",fg:"#5ad08a"},
+    {bg:"#33271a",fg:"#ffb454"},{bg:"#33181a",fg:"#ff6b6b"},
+    {bg:"#2a2440",fg:"#a99cff"},{bg:"#1a3330",fg:"#4fe0b8"}
+  ];
+  function tagColor(name){
+    const k=name.toLowerCase();
+    let h=0;for(let i=0;i<k.length;i++)h=(h*31+k.charCodeAt(i))>>>0;
+    return TAG_PALETTE[h%TAG_PALETTE.length];
+  }
+  function allTags(){
+    const set=new Set();
+    state.items.forEach(i=>{if(i.tag)set.add(i.tag);});
+    return [...set].sort((a,b)=>a.localeCompare(b));
+  }
+  function makeTag(name,onClick,extraClass){
+    const el=document.createElement("span");
+    el.className="tag"+(extraClass?" "+extraClass:"");
+    el.textContent=name;
+    if(!extraClass){const c=tagColor(name);el.style.background=c.bg;el.style.color=c.fg;}
+    if(onClick)el.onclick=onClick;
+    return el;
+  }
+
+  /* ---------- One Thing ---------- */
+  const oneInput=document.getElementById("oneInput");
+  const oneDisplay=document.getElementById("oneDisplay");
+  function renderOne(){
+    if(state.oneThing){oneDisplay.textContent=state.oneThing;oneDisplay.classList.remove("empty");}
+    else{oneDisplay.textContent="Nothing set yet. What matters most today?";oneDisplay.classList.add("empty");}
+  }
+  function setOne(){
+    const v=oneInput.value.trim();
+    if(!v)return;
+    state.oneThing=v;oneInput.value="";save();renderOne();
+  }
+  document.getElementById("oneSet").onclick=setOne;
+  oneInput.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();setOne();}});
+
+  /* ---------- Capture ---------- */
+  const capture=document.getElementById("capture");
+  const captureTag=document.getElementById("captureTag");
+  const tagSuggest=document.getElementById("tagSuggest");
+
+  function renderSuggest(){
+    tagSuggest.innerHTML="";
+    allTags().slice(0,8).forEach(name=>{
+      tagSuggest.appendChild(makeTag(name,()=>{captureTag.value=name;capture.focus();}));
+    });
+  }
+  function addItem(){
+    const v=capture.value.trim();
+    if(!v)return;
+    const tag=captureTag.value.trim();
+    state.items.unshift({id:Date.now()+""+Math.random().toString(36).slice(2,6),
+      text:v,tag:tag||null,bucket:"inbox",created:Date.now()});
+    capture.value="";captureTag.value="";save();render();capture.focus();
+  }
+  document.getElementById("captureBtn").onclick=addItem;
+  capture.addEventListener("keydown",e=>{
+    if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();addItem();}
+  });
+  captureTag.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){e.preventDefault();addItem();}
+  });
+
+  /* ---------- Buckets / list ---------- */
+  let view="inbox";
+  const list=document.getElementById("list");
+
+  function fmt(ts){
+    const d=new Date(ts),now=new Date();
+    const t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+    if(d.toDateString()===now.toDateString())return "Today "+t;
+    return d.toLocaleDateString([],{month:"short",day:"numeric"})+" "+t;
+  }
+  function move(id,bucket){
+    const it=state.items.find(x=>x.id===id);if(!it)return;
+    it.bucket=bucket;save();render();
+  }
+  function purge(id){state.items=state.items.filter(x=>x.id!==id);save();render();}
+  function editTag(id){
+    const it=state.items.find(x=>x.id===id);if(!it)return;
+    const v=prompt("Tag for this item (leave blank to remove):",it.tag||"");
+    if(v===null)return;
+    it.tag=v.trim()||null;save();render();
+  }
+
+  function render(){
+    const counts={inbox:0,do:0,someday:0,trash:0};
+    state.items.forEach(i=>counts[i.bucket]++);
+    for(const k in counts)document.getElementById("c-"+k).textContent=counts[k];
+
+    const rows=state.items.filter(i=>i.bucket===view);
+    list.innerHTML="";
+    if(!rows.length){
+      const msg={inbox:"Inbox is clear. Capture something above.",
+        do:"No tasks here yet. Sort items from your inbox.",
+        someday:"Nothing parked for later.",
+        trash:"Trash is empty."}[view];
+      list.innerHTML='<div class="empty-state">'+msg+'</div>';return;
+    }
+    rows.forEach(it=>{
+      const el=document.createElement("div");
+      el.className="item"+(it.bucket==="trash"?" done":"");
+      if(it.tag){
+        el.appendChild(makeTag(it.tag,()=>editTag(it.id)));
+      }else{
+        el.appendChild(makeTag("+ tag",()=>editTag(it.id),"add"));
+      }
+      const text=document.createElement("div");
+      text.className="item-text";text.textContent=it.text;
+      const time=document.createElement("div");
+      time.className="item-time";time.textContent=fmt(it.created);
+      const actions=document.createElement("div");
+      actions.className="item-actions";
+
+      if(view==="inbox"){
+        actions.appendChild(mk("Do","b-do",()=>move(it.id,"do")));
+        actions.appendChild(mk("Someday","b-some",()=>move(it.id,"someday")));
+        actions.appendChild(mk("Trash","b-trash",()=>move(it.id,"trash")));
+      }else if(view==="trash"){
+        actions.appendChild(mk("Restore to inbox","restore",()=>move(it.id,"inbox")));
+        actions.appendChild(mk("Delete forever","b-trash",()=>purge(it.id)));
+      }else{
+        actions.appendChild(mk("← Inbox","restore",()=>move(it.id,"inbox")));
+        actions.appendChild(mk("Trash","b-trash",()=>move(it.id,"trash")));
+      }
+      el.appendChild(text);el.appendChild(time);el.appendChild(actions);
+      list.appendChild(el);
+    });
+    renderSuggest();
+  }
+  function mk(label,cls,fn){const b=document.createElement("button");b.className=cls;b.textContent=label;b.onclick=fn;return b;}
+
+  document.querySelectorAll(".tab").forEach(t=>{
+    t.onclick=()=>{
+      document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+      t.classList.add("active");view=t.dataset.view;render();
+    };
+  });
+
+  /* ---------- Timer ---------- */
+  const clock=document.getElementById("clock");
+  const prog=document.getElementById("prog");
+  const startBtn=document.getElementById("tStart");
+  const CIRC=565.48;
+  let remaining=FULL,timerId=null,running=false;
+
+  function paint(){
+    const m=Math.floor(remaining/60),s=remaining%60;
+    clock.textContent=m+":"+(s<10?"0":"")+s;
+    prog.style.strokeDashoffset=CIRC*(1-remaining/FULL);
+    clock.classList.toggle("warn",remaining<=60&&remaining>0);
+  }
+  function tick(){
+    remaining--;
+    if(remaining<=0){remaining=0;paint();stop();finish();return;}
+    paint();
+  }
+  function start(){
+    if(running)return;
+    if("Notification" in window&&Notification.permission==="default")Notification.requestPermission();
+    running=true;startBtn.textContent="Pause";startBtn.className="t-pause";
+    timerId=setInterval(tick,1000);
+  }
+  function pause(){running=false;startBtn.textContent="Start";startBtn.className="t-start";clearInterval(timerId);}
+  function stop(){running=false;startBtn.textContent="Start";startBtn.className="t-start";clearInterval(timerId);}
+  function reset(){stop();remaining=FULL;paint();}
+  function finish(){
+    const msg="Take a real break!";
+    try{if("Notification" in window&&Notification.permission==="granted")new Notification("🐒 Monkey Mind System",{body:msg});}catch(e){}
+    setTimeout(()=>alert(msg),50);
+  }
+  startBtn.onclick=()=>running?pause():start();
+  document.getElementById("tReset").onclick=reset;
+
+  /* ---------- Boot / gate ---------- */
+  const gate=document.getElementById("gate");
+  const gateCode=document.getElementById("gateCode");
+  const gateBtn=document.getElementById("gateBtn");
+  const gateErr=document.getElementById("gateErr");
+
+  paint(); // timer can show immediately
+
+  function showGate(msg){
+    gate.style.display="flex";
+    gateErr.textContent=msg||"";
+    gateCode.focus();
+  }
+  async function connect(code){
+    syncCode=code;
+    try{localStorage.setItem(CODE_KEY,code);}catch(e){}
+    sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);
+    gate.style.display="none";
+    await loadBoard();
+  }
+  gateBtn.onclick=()=>{
+    const c=gateCode.value.trim();
+    if(c.length<4){gateErr.textContent="Use at least 4 characters.";return;}
+    connect(c);
+  };
+  gateCode.addEventListener("keydown",e=>{if(e.key==="Enter")gateBtn.click();});
+
+  document.getElementById("syncSwitch").onclick=()=>{
+    try{localStorage.removeItem(CODE_KEY);}catch(e){}
+    syncCode=null;ready=false;
+    gateCode.value="";showGate("");
+  };
+
+  if(!configured){
+    gate.style.display="none";
+    status("err","Not configured — add Supabase keys");
+    renderOne();render();
+    return;
+  }
+  // Remember the code per-device so you only type it once here.
+  let saved=null;try{saved=localStorage.getItem(CODE_KEY);}catch(e){}
+  if(saved){connect(saved);}else{showGate("");}
+})();
+</script>
+</body>
+</html>
