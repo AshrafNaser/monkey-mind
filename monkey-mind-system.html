@@ -78,6 +78,41 @@
 
   /* Items */
   .empty-state{color:var(--muted);text-align:center;padding:28px 10px;font-size:.9rem;}
+
+  /* Filter bar */
+  .filterbar{margin-bottom:14px;}
+  .filter-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
+  .filter-row label{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;}
+  .filter-row select{background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    border-radius:10px;min-height:40px;padding:0 10px;font:inherit;font-size:.85rem;outline:none;}
+  .filter-row select:focus{border-color:var(--accent);}
+  .filter-menu-wrap{position:relative;}
+  .filter-toggle{display:flex;align-items:center;gap:8px;width:100%;justify-content:flex-start;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    min-height:42px;font-size:.82rem;border-radius:10px;}
+  .filter-toggle .chev{transition:transform .15s;color:var(--muted);}
+  .filter-toggle[aria-expanded="true"] .chev{transform:rotate(90deg);}
+  .filter-toggle .badge{margin-left:auto;background:var(--accent-soft);color:var(--accent);
+    font-size:.7rem;font-weight:700;padding:2px 8px;border-radius:999px;}
+  .filter-menu{position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:20;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;
+    padding:6px;max-height:300px;overflow-y:auto;box-shadow:0 12px 30px rgba(0,0,0,.45);}
+  .filter-opt{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    background:transparent;border:none;color:var(--text);min-height:44px;padding:0 10px;
+    border-radius:8px;font-size:.9rem;}
+  .filter-opt:hover{background:var(--panel-2);}
+  .filter-opt .check{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--line);
+    flex:none;display:flex;align-items:center;justify-content:center;font-size:.7rem;color:#1a1206;}
+  .filter-opt.on .check{background:var(--accent);border-color:var(--accent);}
+  .filter-opt .dotc{width:9px;height:9px;border-radius:50%;flex:none;}
+  .filter-opt .lbl{flex:1;}
+  .filter-menu-clear{margin-top:4px;border-top:1px solid var(--line);}
+  .filter-menu-clear button{width:100%;background:transparent;border:none;color:var(--muted);
+    min-height:42px;font-size:.82rem;}
+  .filter-menu-clear button:hover{color:var(--text);}
+  .group-head{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);
+    font-weight:700;margin:18px 2px 8px;}
+  .group-head:first-child{margin-top:4px;}
   .item{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;
     padding:12px 14px;margin-bottom:10px;}
   .item-text{white-space:pre-wrap;word-break:break-word;}
@@ -88,8 +123,6 @@
   .tag.add{background:transparent;border:1px dashed var(--line);color:var(--muted);}
   .cap-row{display:flex;gap:8px;margin-top:10px;align-items:center;}
   .cap-row input{flex:1;}
-  .tag-suggest{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
-  .tag-suggest .tag{margin-bottom:0;}
   .item-time{color:var(--muted);font-size:.72rem;margin-top:6px;}
   .item-actions{display:flex;gap:8px;margin-top:12px;}
   .item-actions button{flex:1;min-height:46px;font-size:.85rem;padding:0 6px;}
@@ -184,9 +217,9 @@
     <div class="label">Capture inbox</div>
     <textarea id="capture" placeholder="Dump any thought, idea, or task here…"></textarea>
     <div class="cap-row">
-      <input type="text" id="captureTag" placeholder="Add a tag (optional)…" maxlength="20" autocomplete="off">
+      <input type="text" id="captureTag" placeholder="Add a tag — type or pick…" maxlength="20" autocomplete="off" list="tagOptions">
+      <datalist id="tagOptions"></datalist>
     </div>
-    <div class="tag-suggest" id="tagSuggest"></div>
     <button class="btn-primary" id="captureBtn">Capture it</button>
   </div>
 
@@ -196,6 +229,29 @@
     <button class="tab" data-view="do">Do <span class="count" id="c-do">0</span></button>
     <button class="tab" data-view="someday">Someday <span class="count" id="c-someday">0</span></button>
     <button class="tab" data-view="trash">Trash <span class="count" id="c-trash">0</span></button>
+  </div>
+
+  <div class="filterbar">
+    <div class="filter-row">
+      <label>Group</label>
+      <select id="groupBy">
+        <option value="none">None</option>
+        <option value="date">By date</option>
+        <option value="tag">By tag</option>
+      </select>
+      <label>Sort</label>
+      <select id="sortBy">
+        <option value="new">Newest</option>
+        <option value="old">Oldest</option>
+      </select>
+    </div>
+    <div class="filter-menu-wrap">
+      <button class="filter-toggle" id="filterToggle" aria-expanded="false">
+        <span id="filterToggleLabel">Filter by tag</span>
+        <span class="chev" id="filterChev">▸</span>
+      </button>
+      <div class="filter-menu" id="filterTags" hidden></div>
+    </div>
   </div>
   <div id="list"></div>
 
@@ -329,20 +385,28 @@
   /* ---------- Capture ---------- */
   const capture=document.getElementById("capture");
   const captureTag=document.getElementById("captureTag");
-  const tagSuggest=document.getElementById("tagSuggest");
+  const tagOptions=document.getElementById("tagOptions");
 
+  // Populate the datalist with existing tags (type-or-pick).
   function renderSuggest(){
-    tagSuggest.innerHTML="";
-    allTags().slice(0,8).forEach(name=>{
-      tagSuggest.appendChild(makeTag(name,()=>{captureTag.value=name;capture.focus();}));
+    tagOptions.innerHTML="";
+    allTags().forEach(name=>{
+      const o=document.createElement("option");o.value=name;tagOptions.appendChild(o);
     });
+  }
+  // Reuse an existing tag's exact casing if the typed value matches (avoids "Diving"/"diving" splits).
+  function normalizeTag(input){
+    const v=input.trim();
+    if(!v)return null;
+    const match=allTags().find(t=>t.toLowerCase()===v.toLowerCase());
+    return match||v;
   }
   function addItem(){
     const v=capture.value.trim();
     if(!v)return;
-    const tag=captureTag.value.trim();
+    const tag=normalizeTag(captureTag.value);
     state.items.unshift({id:Date.now()+""+Math.random().toString(36).slice(2,6),
-      text:v,tag:tag||null,bucket:"inbox",created:Date.now()});
+      text:v,tag:tag,bucket:"inbox",created:Date.now()});
     capture.value="";captureTag.value="";save();render();capture.focus();
   }
   document.getElementById("captureBtn").onclick=addItem;
@@ -357,11 +421,36 @@
   let view="inbox";
   const list=document.getElementById("list");
 
+  // Filter/group/sort state (global across buckets)
+  const filterTagsEl=document.getElementById("filterTags");
+  const filterToggle=document.getElementById("filterToggle");
+  const filterToggleLabel=document.getElementById("filterToggleLabel");
+  const groupSel=document.getElementById("groupBy");
+  const sortSel=document.getElementById("sortBy");
+  let activeTags=new Set();
+  let filterOpen=false;
+  let groupBy="none";
+  let sortBy="new";
+
   function fmt(ts){
     const d=new Date(ts),now=new Date();
     const t=d.toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
     if(d.toDateString()===now.toDateString())return "Today "+t;
-    return d.toLocaleDateString([],{month:"short",day:"numeric"})+" "+t;
+    const y=new Date(now);y.setDate(y.getDate()-1);
+    if(d.toDateString()===y.toDateString())return "Yesterday "+t;
+    const sameYear=d.getFullYear()===now.getFullYear();
+    return d.toLocaleDateString([],sameYear?{month:"short",day:"numeric"}:{year:"numeric",month:"short",day:"numeric"})+" "+t;
+  }
+  // Which date group a timestamp falls into
+  function dateGroup(ts){
+    const d=new Date(ts),now=new Date();
+    const startOfToday=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+    const day=86400000;
+    if(ts>=startOfToday)return {key:"0",label:"Today"};
+    if(ts>=startOfToday-day)return {key:"1",label:"Yesterday"};
+    if(ts>=startOfToday-7*day)return {key:"2",label:"Earlier this week"};
+    if(ts>=startOfToday-30*day)return {key:"3",label:"This month"};
+    return {key:"4",label:"Older"};
   }
   function move(id,bucket){
     const it=state.items.find(x=>x.id===id);if(!it)return;
@@ -372,7 +461,37 @@
     const it=state.items.find(x=>x.id===id);if(!it)return;
     const v=prompt("Tag for this item (leave blank to remove):",it.tag||"");
     if(v===null)return;
-    it.tag=v.trim()||null;save();render();
+    it.tag=normalizeTag(v);save();render();
+  }
+
+  function buildRow(it){
+    const el=document.createElement("div");
+    el.className="item"+(it.bucket==="trash"?" done":"");
+    if(it.tag){
+      el.appendChild(makeTag(it.tag,()=>editTag(it.id)));
+    }else{
+      el.appendChild(makeTag("+ tag",()=>editTag(it.id),"add"));
+    }
+    const text=document.createElement("div");
+    text.className="item-text";text.textContent=it.text;
+    const time=document.createElement("div");
+    time.className="item-time";time.textContent=fmt(it.created);
+    const actions=document.createElement("div");
+    actions.className="item-actions";
+
+    if(it.bucket==="inbox"){
+      actions.appendChild(mk("Do","b-do",()=>move(it.id,"do")));
+      actions.appendChild(mk("Someday","b-some",()=>move(it.id,"someday")));
+      actions.appendChild(mk("Trash","b-trash",()=>move(it.id,"trash")));
+    }else if(it.bucket==="trash"){
+      actions.appendChild(mk("Restore to inbox","restore",()=>move(it.id,"inbox")));
+      actions.appendChild(mk("Delete forever","b-trash",()=>purge(it.id)));
+    }else{
+      actions.appendChild(mk("← Inbox","restore",()=>move(it.id,"inbox")));
+      actions.appendChild(mk("Trash","b-trash",()=>move(it.id,"trash")));
+    }
+    el.appendChild(text);el.appendChild(time);el.appendChild(actions);
+    return el;
   }
 
   function render(){
@@ -380,45 +499,98 @@
     state.items.forEach(i=>counts[i.bucket]++);
     for(const k in counts)document.getElementById("c-"+k).textContent=counts[k];
 
-    const rows=state.items.filter(i=>i.bucket===view);
+    renderFilterTags();
+
+    // 1. current bucket, then 2. active tag filter (global tags, applied within view)
+    let rows=state.items.filter(i=>i.bucket===view);
+    if(activeTags.size){
+      rows=rows.filter(i=>i.tag&&activeTags.has(i.tag));
+    }
+    // sort
+    rows.sort((a,b)=>sortBy==="old"?a.created-b.created:b.created-a.created);
+
     list.innerHTML="";
     if(!rows.length){
-      const msg={inbox:"Inbox is clear. Capture something above.",
-        do:"No tasks here yet. Sort items from your inbox.",
-        someday:"Nothing parked for later.",
-        trash:"Trash is empty."}[view];
-      list.innerHTML='<div class="empty-state">'+msg+'</div>';return;
+      let msg=activeTags.size
+        ? "No items match the selected tag"+(activeTags.size>1?"s":"")+" here."
+        : {inbox:"Inbox is clear. Capture something above.",
+           do:"No tasks here yet. Sort items from your inbox.",
+           someday:"Nothing parked for later.",
+           trash:"Trash is empty."}[view];
+      list.innerHTML='<div class="empty-state">'+msg+'</div>';
+      renderSuggest();return;
     }
-    rows.forEach(it=>{
-      const el=document.createElement("div");
-      el.className="item"+(it.bucket==="trash"?" done":"");
-      if(it.tag){
-        el.appendChild(makeTag(it.tag,()=>editTag(it.id)));
-      }else{
-        el.appendChild(makeTag("+ tag",()=>editTag(it.id),"add"));
-      }
-      const text=document.createElement("div");
-      text.className="item-text";text.textContent=it.text;
-      const time=document.createElement("div");
-      time.className="item-time";time.textContent=fmt(it.created);
-      const actions=document.createElement("div");
-      actions.className="item-actions";
 
-      if(view==="inbox"){
-        actions.appendChild(mk("Do","b-do",()=>move(it.id,"do")));
-        actions.appendChild(mk("Someday","b-some",()=>move(it.id,"someday")));
-        actions.appendChild(mk("Trash","b-trash",()=>move(it.id,"trash")));
-      }else if(view==="trash"){
-        actions.appendChild(mk("Restore to inbox","restore",()=>move(it.id,"inbox")));
-        actions.appendChild(mk("Delete forever","b-trash",()=>purge(it.id)));
-      }else{
-        actions.appendChild(mk("← Inbox","restore",()=>move(it.id,"inbox")));
-        actions.appendChild(mk("Trash","b-trash",()=>move(it.id,"trash")));
-      }
-      el.appendChild(text);el.appendChild(time);el.appendChild(actions);
-      list.appendChild(el);
-    });
+    if(groupBy==="none"){
+      rows.forEach(it=>list.appendChild(buildRow(it)));
+    }else{
+      const groups=new Map();
+      rows.forEach(it=>{
+        let key,label;
+        if(groupBy==="date"){const g=dateGroup(it.created);key=g.key;label=g.label;}
+        else{key=it.tag||"~untagged";label=it.tag||"No tag";}
+        if(!groups.has(key))groups.set(key,{label:label,items:[]});
+        groups.get(key).items.push(it);
+      });
+      let keys=[...groups.keys()];
+      if(groupBy==="date")keys.sort((a,b)=>sortBy==="old"?b-a:a-b);
+      else keys.sort((a,b)=>groups.get(a).label.localeCompare(groups.get(b).label));
+      keys.forEach(k=>{
+        const g=groups.get(k);
+        const head=document.createElement("div");
+        head.className="group-head";
+        head.textContent=g.label+"  ·  "+g.items.length;
+        list.appendChild(head);
+        g.items.forEach(it=>list.appendChild(buildRow(it)));
+      });
+    }
     renderSuggest();
+  }
+
+  function renderFilterTags(){
+    const tags=allTags();
+    filterToggleLabel.textContent = activeTags.size ? "Filtering by tag" : "Filter by tag";
+    const oldBadge=filterToggle.querySelector(".badge");
+    if(oldBadge)oldBadge.remove();
+    const chev=document.getElementById("filterChev");
+    if(activeTags.size){
+      const b=document.createElement("span");
+      b.className="badge";b.textContent=activeTags.size;
+      filterToggle.insertBefore(b,chev);
+    }
+    filterToggle.style.display = tags.length ? "flex" : "none";
+    if(!tags.length){filterTagsEl.hidden=true;filterOpen=false;return;}
+
+    filterTagsEl.hidden = !filterOpen;
+    filterTagsEl.innerHTML="";
+    filterTagsEl.onclick=ev=>ev.stopPropagation();
+    tags.forEach(name=>{
+      const on=activeTags.has(name);
+      const c=tagColor(name);
+      const row=document.createElement("button");
+      row.className="filter-opt"+(on?" on":"");
+      const box=document.createElement("span");
+      box.className="check";box.textContent=on?"✓":"";
+      const dot=document.createElement("span");
+      dot.className="dotc";dot.style.background=c.fg;
+      const lbl=document.createElement("span");
+      lbl.className="lbl";lbl.textContent=name;
+      row.appendChild(box);row.appendChild(dot);row.appendChild(lbl);
+      row.onclick=()=>{
+        if(activeTags.has(name))activeTags.delete(name);else activeTags.add(name);
+        render();
+      };
+      filterTagsEl.appendChild(row);
+    });
+    if(activeTags.size){
+      const wrap=document.createElement("div");
+      wrap.className="filter-menu-clear";
+      const clr=document.createElement("button");
+      clr.textContent="Clear filter";
+      clr.onclick=()=>{activeTags.clear();render();};
+      wrap.appendChild(clr);
+      filterTagsEl.appendChild(wrap);
+    }
   }
   function mk(label,cls,fn){const b=document.createElement("button");b.className=cls;b.textContent=label;b.onclick=fn;return b;}
 
@@ -427,6 +599,21 @@
       document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
       t.classList.add("active");view=t.dataset.view;render();
     };
+  });
+  groupSel.onchange=()=>{groupBy=groupSel.value;render();};
+  sortSel.onchange=()=>{sortBy=sortSel.value;render();};
+  filterToggle.onclick=()=>{
+    filterOpen=!filterOpen;
+    filterToggle.setAttribute("aria-expanded",filterOpen?"true":"false");
+    filterTagsEl.hidden=!filterOpen;
+  };
+  // Close the menu when clicking anywhere outside it
+  document.addEventListener("click",e=>{
+    if(!filterOpen)return;
+    if(filterToggle.contains(e.target)||filterTagsEl.contains(e.target))return;
+    filterOpen=false;
+    filterToggle.setAttribute("aria-expanded","false");
+    filterTagsEl.hidden=true;
   });
 
   /* ---------- Timer ---------- */
